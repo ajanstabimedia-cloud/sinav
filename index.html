@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Din Kültürü Çalışma Uygulaması</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #f0f2f5;
+            --card-bg: #ffffff;
+            --text-color: #1f2937;
+            --know-color: #22c55e; /* Yeşil */
+            --dont-know-color: #ef4444; /* Kırmızı */
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            color: #111827;
+            margin: 0;
+        }
+
+        /* Kart Alanı */
+        .card-container {
+            perspective: 1000px;
+            width: 100%;
+            max-width: 500px;
+            height: 350px;
+            margin-bottom: 30px; /* Butonlarla arasına boşluk */
+        }
+
+        .card {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.6s cubic-bezier(0.4, 0.2, 0.2, 1);
+            cursor: pointer;
+        }
+
+        .card.is-flipped {
+            transform: rotateY(180deg);
+        }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+            text-align: center;
+            border-radius: 1.5rem;
+            background: var(--card-bg);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+            box-sizing: border-box;
+        }
+
+        .card-back {
+            transform: rotateY(180deg);
+            background-color: #f8fafc;
+            border: 2px solid #e2e8f0;
+        }
+
+        #question-text { font-size: 1.3rem; font-weight: 700; }
+        #answer-text { font-size: 1.2rem; color: #374151; }
+
+        .hint {
+            margin-top: 15px;
+            font-size: 0.75rem;
+            color: #94a3b8;
+            font-weight: 600;
+        }
+
+        /* Butonlar */
+        .controls {
+            display: flex;
+            gap: 15px;
+            width: 100%;
+            max-width: 500px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 18px;
+            border-radius: 1rem;
+            border: none;
+            font-weight: 800;
+            cursor: pointer;
+            font-size: 1rem;
+            color: white;
+            transition: transform 0.1s, opacity 0.2s;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .btn:active { transform: scale(0.95); }
+
+        .btn-dont-know { background-color: var(--dont-know-color); }
+        .btn-know { background-color: var(--know-color); }
+
+        .status-text {
+            margin-top: 15px;
+            font-size: 0.9rem;
+            color: #64748b;
+        }
+
+        @media (max-width: 480px) {
+            .card-container { height: 300px; }
+            #question-text { font-size: 1.1rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Din Kültürü Sınav Hazırlık</h1>
+        <div class="status-text" id="status-text">Yükleniyor...</div>
+    </header>
+
+    <div class="card-container" onclick="flipCard()">
+        <div class="card" id="flashcard">
+            <div class="card-face card-front">
+                <div id="question-text">Soru</div>
+                <div class="hint">Cevap için tıkla</div>
+            </div>
+            <div class="card-face card-back">
+                <div id="answer-text">Cevap</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="controls">
+        <button class="btn btn-dont-know" onclick="handleAction('bad')">BİLMİYORUM</button>
+        <button class="btn btn-know" onclick="handleAction('good')">BİLİYORUM</button>
+    </div>
+
+    <script>
+        // Senin 80 soruluk verini buraya aldım
+        let cardsData = [{"Question": "İslam'da Müslümanların mallarını Allah yolunda harcamalarına ne ad verilir?", "Answer": "İnfak."}, {"Question": "Zekât ve diğer malî ibadetler için dinen belirlenmiş zenginlik ölçüsüne ne denir?", "Answer": "Nisap."}, {"Question": "Zekât kelimesinin sözlük anlamlarından üç tanesini sayınız.", "Answer": "Artma, çoğalma, bereket, temizlenme, arınma, büyüme, gelişme."}, {"Question": "Dinen zengin sayılan Müslümanların, yılda bir kez mallarının belli bir miktarını ihtiyaç sahiplerine vermeleri ibadetinin terim anlamı nedir?", "Answer": "Zekât."}, {"Question": "Zekât ibadeti, İslam'ın beş şartından biri midir?", "Answer": "Evet, zekât vermek İslam'ın beş şartından biridir."}, {"Question": "Zekât ibadetinin farz kılındığı zaman nedir?", "Answer": "Hicretten 2 yıl sonra (Miladi 624 yılında)."}, {"Question": "Zekât vermek kimlere farzdır?", "Answer": "Müslüman, akıllı, ergenlik çağına girmiş, hür ve dinen zengin olanlara."}, {"Question": "Dinen zengin sayılmak için temel ihtiyaçlar dışında ne kadar mala sahip olmak gerekir?", "Answer": "85 gram altın veya buna eş değer para ya da ticaret malı."}, {"Question": "Nisap miktarındaki malın üzerinden ne kadar zaman geçmesi gerekir?", "Answer": "Bir tam yıl."}, {"Question": "Borcu olan bir kişi, borcu nisap miktarından fazlaysa zekât verir mi?", "Answer": "Hayır, borcu temel ihtiyaçlar kapsamında değerlendirilir."}, {"Question": "Altın, gümüş, para ve ticaret mallarının zekât oranı nedir?", "Answer": "1/40 (yüzde 2,5)."}, {"Question": "Küçükbaş hayvanlarda (koyun, keçi) zekât oranı nasıldır?", "Answer": "40'tan 120'ye kadar bir koyun veya keçi."}, {"Question": "Büyükbaş hayvanlarda (sığır, manda) zekât oranı nedir?", "Answer": "Her 30 sığır için iki yaşında bir buzağı."}, {"Question": "Toprak ürünlerinden alınan zekâta ne ad verilir?", "Answer": "Öşür."}, {"Question": "Toprak ürünlerinin zekât oranı, sulama ve emek masrafı yoksa nedir?", "Answer": "1/10 (yüzde 10)."}, {"Question": "Toprak ürünlerinde sulama ve gübreleme gibi masraflar varsa zekât oranı nedir?", "Answer": "1/20 (yüzde 5)."}, {"Question": "Madenlerin zekât oranı nedir?", "Answer": "1/5 (yüzde 20)."}, {"Question": "Deve zekâtında temel ölçü nedir?", "Answer": "Her beş deve için bir koyun veya keçi."}, {"Question": "Zekâtın kimlere verileceği Kuran-ı Kerim'in hangi suresinde belirtilmiştir?", "Answer": "Tevbe suresi, 60. ayet."}, {"Question": "Zekât verilebilecek gruplardan üç tanesini sayınız.", "Answer": "Yoksullar, düşkünler, borçlular, yolda kalmışlar, Allah yolunda çalışanlar vb."}, {"Question": "Zekât kimlere verilmez?", "Answer": "Anne, baba, büyükanne, büyükbaba, çocuklar, torunlar ve eşe verilmez."}, {"Question": "Zekât verirken niyet etmek şart mıdır?", "Answer": "Evet, ibadet olduğu için niyet şarttır."}, {"Question": "Zekât verirken nelere dikkat edilmelidir?", "Answer": "Gösterişten kaçınılmalı, alan kişinin onuru kırılmamalıdır."}, {"Question": "Ramazan ayında bayramdan önce verilen ve halk arasında 'fitre' denilen sadakanın adı nedir?", "Answer": "Fıtır sadakası."}, {"Question": "Fıtır sadakası vermenin hükmü nedir?", "Answer": "Vacip."}, {"Question": "Fıtır sadakasının miktarı nasıl belirlenir?", "Answer": "Bir kişinin bir günlük doyumluk yemek ihtiyacı kadar."}, {"Question": "Hangi durumlarda sadaka verilmesi tavsiye edilir?", "Answer": "Sadece zenginlik şartı yoktur; her zaman ve her miktarda verilebilir."}, {"Question": "Allah rızası için yapılan her türlü güzel iş ve davranışa ne denir?", "Answer": "Sadaka."}, {"Question": "Öldükten sonra da sevabı devam eden, cami, okul, çeşme gibi kalıcı hayırlara ne denir?", "Answer": "Sadaka-i cariye."}, {"Question": "İnsanlara güler yüz göstermek sadaka mıdır?", "Answer": "Evet, Peygamberimiz güler yüzün sadaka olduğunu belirtmiştir."}, {"Question": "Zekât ibadetinin bireysel faydalarından birini söyleyiniz.", "Answer": "Kişiyi cimrilikten kurtarır, şükretmesini sağlar."}, {"Question": "Zekâtın toplumsal faydalarından birini söyleyiniz.", "Answer": "Zengin ile fakir arasındaki köprüdür, toplumsal dayanışmayı artırır."}, {"Question": "Kuran'da adı geçen peygamberlerden biri olan ve Hz. Musa'nın kardeşi olan peygamber kimdir?", "Answer": "Hz. Harun."}, {"Question": "Hz. Musa ve Hz. Harun hangi kavme peygamber olarak gönderilmiştir?", "Answer": "İsrailoğulları."}, {"Question": "Hz. Musa'ya hangi ilahi kitap gönderilmiştir?", "Answer": "Tevrat."}, {"Question": "Hz. Musa'nın asasının yılana dönüşmesi hangi olayda gerçekleşmiştir?", "Answer": "Firavun'un sihirbazlarıyla olan mücadelesinde."}, {"Question": "Kuran-ı Kerim'in 107. suresi olan ve yardım, iyilik anlamına gelen sure hangisidir?", "Answer": "Maun suresi."}, {"Question": "Maun suresinde kimlerin kıldığı namazlara dikkat çekilmektedir?", "Answer": "Namazlarını ciddiye almayan, gösteriş yapan ve hayra engel olanların."}, {"Question": "Peygamberimiz 'Komşusu açken tok yatan bizden değildir' hadisiyle neyi vurgulamıştır?", "Answer": "Paylaşma ve yardımlaşmanın önemini."}, {"Question": "İslam'da mülkiyetin asıl sahibi kimdir?", "Answer": "Allah."}, {"Question": "Zekâtın kelime anlamlarından biri olan 'temizlenme' neyi ifade eder?", "Answer": "Malın fakirin hakkından temizlenmesini ve kalbin kötü huylardan arınmasını."}, {"Question": "Zekât verilecek malın hangi özelliği taşıması gerekir?", "Answer": "Artıcı (üreyen, kazanç getiren) olması."}, {"Question": "Ev, araba, ev eşyası gibi temel ihtiyaçlardan zekât verilir mi?", "Answer": "Hayır, bunlar asli ihtiyaçlardır ve zekâta tabi değildir."}, {"Question": "Zekâtın veriliş şekli nasıl olmalıdır?", "Answer": "Gizli verilmesi efdaldir (daha iyidir)."}, {"Question": "İbadetlerde niyetin önemi nedir?", "Answer": "Yapılan işin âdetten çıkıp ibadet sayılmasını sağlar."}, {"Question": "Toprak ürünlerinde zekât (öşür) için üzerinden yıl geçmesi şart mıdır?", "Answer": "Hayır, her hasat döneminde verilir."}, {"Question": "Fıtır sadakası (fitre) ne zaman verilir?", "Answer": "Ramazan ayında, en geç bayram namazından önce."}, {"Question": "Zekât, İslam'ın hangi yönünü güçlendirir?", "Answer": "Ekonomik ve sosyal dayanışma yönünü."}, {"Question": "Sadaka-i cariye kapsamına giren bir örnek veriniz.", "Answer": "Faydalı bir ilmi eser bırakmak veya hayırlı bir evlat yetiştirmek."}, {"Question": "Zekât ve sadaka arasındaki temel fark nedir?", "Answer": "Zekât farzdır ve miktarı belirlidir; sadaka ise gönüllüdür ve sınırı yoktur."}, {"Question": "Müslümanların yardımlaşma kurumlarından birini örnek veriniz.", "Answer": "Türk Kızılayı, TDV veya vakıflar."}, {"Question": "İslam'da zenginliğin amacı nedir?", "Answer": "Allah'ın verdiği nimeti başkalarıyla paylaşarak rızasını kazanmak."}, {"Question": "Hz. Musa'nın Kızıldeniz'i asasıyla yarması neyi simgeler?", "Answer": "Allah'ın yardımıyla imkânsızın başarılabileceğini ve mucizeyi."}, {"Question": "Maun suresinde 'yetimi itip kakan' kimseler için ne denilmektedir?", "Answer": "Dini yalanlayanlar."}, {"Question": "Zekât vermek malı azaltır mı?", "Answer": "Dinimize göre hayır, aksine bereketlendirir."}, {"Question": "Zekât ibadeti hangi yılda farz kılınmıştır?", "Answer": "Hicretin ikinci yılı."}, {"Question": "Ticarete konu olan her türlü eşyaya ne denir?", "Answer": "Ticaret malı."}, {"Question": "Zekât verirken yakın çevreden başlamanın önemi nedir?", "Answer": "Akrabalık bağlarını güçlendirir ve ihtiyacı en iyi biz biliriz."}, {"Question": "Nisap miktarı belirlenirken borçlar düşülür mü?", "Answer": "Evet, borçlar düşüldükten sonra kalan miktar ölçü alınır."}, {"Question": "Zekât verilecek kişinin Müslüman olması şart mıdır?", "Answer": "Evet, zekât Müslümanların Müslüman yoksullara verdiği bir borçtur."}, {"Question": "Sadaka-i fıtır kimler adına verilir?", "Answer": "Aile reisi, kendisi ve bakmakla yükümlü olduğu kişiler adına verir."}, {"Question": "Zenginlerin malları üzerinde fakirlerin hakkı olduğunu belirten ayet hangi konuya işarettir?", "Answer": "Zekât ve sosyal adalete."}, {"Question": "Hz. Musa'nın asası mucizesi kime karşı gösterilmiştir?", "Answer": "Firavun."}, {"Question": "Maun suresinde geçen 'vâylün' kelimesi ne anlama gelir?", "Answer": "Yazıklar olsun, vay haline."}, {"Question": "Zekât ibadetinin en temel şartı nedir?", "Answer": "Niyet etmek."}, {"Question": "Zekât kelimesinin sözlük anlamı 'bereket' neyi ifade eder?", "Answer": "Zekâtı verilen malın manevi olarak artmasını."}, {"Question": "Bir Müslümanın başka bir Müslümanı görünce gülümsemesi ne sayılır?", "Answer": "Sadaka."}, {"Question": "İslam'da vakıf kültürünün temelinde hangi ibadet yatar?", "Answer": "Sadaka-i cariye."}, {"Question": "Zekât verilecek malların 'helal' yoldan kazanılmış olması gerekir mi?", "Answer": "Evet, haram malın zekâtı olmaz."}, {"Question": "Hz. Musa hangi dağda Allah ile konuşmuştur?", "Answer": "Tur Dağı."}, {"Question": "Toprak ürünlerinden alınan öşür ibadetinde nisap miktarı var mıdır?", "Answer": "Bazı fıkıh alimlerine göre miktara bakılmaksızın her hasattan verilir."}, {"Question": "Bir kimse kendi hanımına zekât verebilir mi?", "Answer": "Hayır, bakmakla yükümlü olduğu için veremez."}, {"Question": "Zekât ve sadaka veren kişiye ne ad verilir?", "Answer": "Mu'tî (Veren)."}, {"Question": "Sadaka vermenin bir sınırı var mıdır?", "Answer": "Hayır, kişi dilediği kadar hayır yapabilir."}, {"Question": "Namazda 'Riya' (gösteriş) yapmanın hükmü nedir?", "Answer": "İbadetin sevabını yok eden kötü bir davranıştır."}, {"Question": "Kuran'da 'infak' kavramı neyi kapsar?", "Answer": "Farz olan zekâtı ve gönüllü olan her türlü yardımı."}, {"Question": "Maun suresinde kınanan namaz kılanların bir özelliği nedir?", "Answer": "Namazlarından gaflet içinde olmaları (vaktinde kılmamaları, önemsememeleri)."}, {"Question": "Hz. Musa'nın Firavun'a gitmeden önce Allah'tan istediği yardımcı kimdir?", "Answer": "Kardeşi Hz. Harun."}, {"Question": "Zekât verilecek sınıflar arasında geçen 'Müellefe-i Kulûb' ne demektir?", "Answer": "Kalpleri İslam'a ısındırılmak istenenler."}, {"Question": "Zekât ibadeti sayesinde toplumda neyin önüne geçilir?", "Answer": "Aşırı fakirlik ve sınıfsal çatışmaların."}];
+
+        const cardElement = document.getElementById('flashcard');
+        const questionEl = document.getElementById('question-text');
+        const answerEl = document.getElementById('answer-text');
+        const statusEl = document.getElementById('status-text');
+
+        function updateDisplay() {
+            cardElement.classList.remove('is-flipped');
+            const current = cardsData[0]; // Her zaman listenin ilk elemanını gösteriyoruz
+            questionEl.textContent = current.Question;
+            answerEl.textContent = current.Answer;
+            statusEl.textContent = `Toplam ${cardsData.length} kart döngüde.`;
+        }
+
+        function flipCard() {
+            cardElement.classList.toggle('is-flipped');
+        }
+
+        function handleAction(type) {
+            // Animasyon için flip varsa kapat
+            cardElement.classList.remove('is-flipped');
+            
+            setTimeout(() => {
+                const currentCard = cardsData.shift(); // En baştakini al
+
+                if (type === 'good') {
+                    // Biliyorum: En arkaya at
+                    cardsData.push(currentCard);
+                } else {
+                    // Bilmiyorum: Araya (5. sıraya) at ki hemen bitmesin ama yine çıksın
+                    // Eğer 5'ten az kart varsa en sona at
+                    const pos = Math.min(5, cardsData.length);
+                    cardsData.splice(pos, 0, currentCard);
+                }
+                
+                updateDisplay();
+            }, 150);
+        }
+
+        // Klavye kısayolları
+        document.addEventListener('keydown', (e) => {
+            if (e.key === ' ' || e.key === 'Enter') flipCard();
+            if (e.key === 'ArrowLeft') handleAction('bad');
+            if (e.key === 'ArrowRight') handleAction('good');
+        });
+
+        // Başlat
+        updateDisplay();
+    </script>
+</body>
+</html>
